@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aether · AI Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f8f7f4;
+      --surface: #ffffff;
+      --border: #e8e5e0;
+      --text: #1a1916;
+      --muted: #9a9590;
+      --accent: #2b5ce6;
+      --accent-light: #eef2fd;
+      --accent-hover: #1e47cc;
+      --success: #1a9e6a;
+      --error: #d94040;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+      --shadow-lg: 0 8px 32px rgba(0,0,0,0.08);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    /* ── Header ── */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(248,247,244,0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.35rem;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .logo span { color: var(--accent); }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .key-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.78rem;
+      font-weight: 500;
+      padding: 0.3rem 0.75rem;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .key-badge:hover { border-color: var(--accent); color: var(--accent); }
+    .key-badge.active { color: var(--success); border-color: #c0eed8; background: #f0faf6; }
+    .key-badge .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* ── Main Layout ── */
+    main {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem 5rem;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 3rem;
+      animation: fadeUp 0.5s ease both;
+    }
+    .hero h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(2rem, 5vw, 2.8rem);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.6rem;
+    }
+    .hero h1 em { font-style: italic; color: var(--accent); }
+    .hero p { color: var(--muted); font-size: 1rem; font-weight: 300; }
+
+    /* ── Tab Switcher ── */
+    .tabs {
+      display: flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      gap: 4px;
+      margin-bottom: 1.5rem;
+      animation: fadeUp 0.5s 0.1s ease both;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 0.6rem 1rem;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(43,92,230,0.25);
+    }
+
+    .tab-icon { font-size: 1rem; }
+
+    /* ── Card ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      animation: fadeUp 0.5s 0.15s ease both;
+    }
+
+    .card-body { padding: 1.5rem; }
+
+    /* ── Form ── */
+    .field { margin-bottom: 1.25rem; }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+    }
+
+    textarea, select, input[type="text"], input[type="password"] {
+      width: 100%;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      resize: none;
+      appearance: none;
+    }
+    textarea:focus, select:focus, input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(43,92,230,0.08);
+    }
+    textarea { min-height: 110px; line-height: 1.6; }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 0.35rem;
+    }
+
+    /* ── Generate Button ── */
+    .btn-generate {
+      width: 100%;
+      padding: 0.85rem;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-generate:hover:not(:disabled) {
+      background: var(--accent-hover);
+      box-shadow: 0 4px 16px rgba(43,92,230,0.3);
+      transform: translateY(-1px);
+    }
+    .btn-generate:active:not(:disabled) { transform: translateY(0); }
+    .btn-generate:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* ── Output Area ── */
+    .output-area {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem;
+      min-height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .output-placeholder {
+      text-align: center;
+      color: var(--muted);
+    }
+    .output-placeholder .icon {
+      font-size: 2.5rem;
+      margin-bottom: 0.75rem;
+      opacity: 0.4;
+    }
+    .output-placeholder p { font-size: 0.9rem; font-weight: 300; }
+
+    /* Loading spinner */
+    .loader {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .spinner {
+      width: 36px; height: 36px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    .loader-steps {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* Result */
+    .result-wrapper {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+    }
+    .result-img {
+      max-width: 100%;
+      border-radius: 8px;
+      box-shadow: var(--shadow-lg);
+      animation: fadeIn 0.4s ease;
+    }
+    .result-video {
+      max-width: 100%;
+      border-radius: 8px;
+      box-shadow: var(--shadow-lg);
+      animation: fadeIn 0.4s ease;
+    }
+    .result-actions {
+      display: flex;
+      gap: 0.75rem;
+    }
+    .btn-secondary {
+      padding: 0.5rem 1.2rem;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.2s;
+      text-decoration: none;
+    }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    .error-box {
+      background: #fff5f5;
+      border: 1px solid #fcc;
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+    .error-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--error);
+    }
+    .error-detail {
+      font-size: 0.85rem;
+      color: #7a3030;
+      line-height: 1.7;
+    }
+    .btn-retry {
+      align-self: flex-start;
+      margin-top: 0.25rem;
+      padding: 0.45rem 1.1rem;
+      border: 1px solid #f5aaaa;
+      border-radius: 7px;
+      background: #fff;
+      color: var(--error);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-retry:hover { background: var(--error); color: #fff; border-color: var(--error); }
+
+    /* ── API Key Modal ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(26,25,22,0.4);
+      backdrop-filter: blur(4px);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-overlay.open { display: flex; animation: fadeIn 0.2s ease; }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 16px;
+      box-shadow: var(--shadow-lg);
+      padding: 2rem;
+      width: 100%;
+      max-width: 440px;
+      animation: slideUp 0.25s ease;
+    }
+    .modal h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.4rem;
+      margin-bottom: 0.4rem;
+    }
+    .modal p { color: var(--muted); font-size: 0.88rem; margin-bottom: 1.25rem; }
+    .modal p a { color: var(--accent); text-decoration: none; }
+    .modal p a:hover { text-decoration: underline; }
+
+    .modal-actions {
+      display: flex;
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+    .btn-primary {
+      flex: 1;
+      padding: 0.7rem;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-cancel {
+      padding: 0.7rem 1.2rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: transparent;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-cancel:hover { border-color: var(--text); color: var(--text); }
+
+    /* ── Info Section ── */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-top: 2rem;
+      animation: fadeUp 0.5s 0.25s ease both;
+    }
+    .info-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+    }
+    .info-card .label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.3rem;
+    }
+    .info-card .value {
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+    .info-card .sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+
+    /* ── Animations ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+      .form-row { grid-template-columns: 1fr; }
+      .info-grid { grid-template-columns: 1fr; }
+      header { padding: 0 1rem; }
+      main { padding: 2rem 1rem 4rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <a href="#" class="logo">Aether<span>.</span></a>
+  <div class="header-actions">
+    <div class="key-badge">
+      <span class="dot"></span>
+      <span>HF Connected</span>
+    </div>
+  </div>
+</header>
+
+<!-- Main -->
+<main>
+  <div class="hero">
+    <h1>Create with <em>AI</em>,<br>completely free.</h1>
+    <p>Powered by Hugging Face open-source models · No subscription needed</p>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" id="tabImage" onclick="switchTab('image')">
+      <span class="tab-icon">🖼</span> Image Generation
+    </button>
+    <button class="tab" id="tabVideo" onclick="switchTab('video')">
+      <span class="tab-icon">🎬</span> Video Generation
+    </button>
+  </div>
+
+  <!-- Image Panel -->
+  <div id="panelImage" class="card">
+    <div class="card-body">
+      <div class="field">
+        <label>Prompt</label>
+        <textarea id="imgPrompt" placeholder="A serene mountain lake at golden hour, photorealistic, 4k…"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label>Model</label>
+          <select id="imgModel">
+            <option value="black-forest-labs/FLUX.1-schnell" selected>FLUX.1 Schnell — Fast (Recommended)</option>
+            <option value="black-forest-labs/FLUX.1-dev">FLUX.1 Dev — High Quality</option>
+            <option value="stabilityai/stable-diffusion-3.5-large">Stable Diffusion 3.5 Large</option>
+            <option value="stabilityai/stable-diffusion-3.5-large-turbo">SD 3.5 Large Turbo</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Style Preset</label>
+          <select id="imgStyle">
+            <option value="">None</option>
+            <option value=", photorealistic, highly detailed">Photorealistic</option>
+            <option value=", digital art, concept art">Digital Art</option>
+            <option value=", oil painting, impressionist">Oil Painting</option>
+            <option value=", cinematic, moody lighting">Cinematic</option>
+            <option value=", anime style, vibrant">Anime</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-generate" id="btnImg" onclick="generateImage()">
+        ✦ Generate Image
+      </button>
+    </div>
+    <div class="output-area" id="imgOutput">
+      <div class="output-placeholder">
+        <div class="icon">🖼</div>
+        <p>Your generated image will appear here</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Video Panel (hidden) -->
+  <div id="panelVideo" class="card" style="display:none">
+    <div class="card-body">
+      <div class="field">
+        <label>Prompt</label>
+        <textarea id="vidPrompt" placeholder="A butterfly landing on a flower in slow motion, 4k nature documentary…"></textarea>
+        <p class="hint">💡 Video generation may take 2–5 minutes via Hugging Face free tier</p>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label>Model</label>
+          <select id="vidModel">
+            <option value="damo-vilab/text-to-video-ms-1.7b">ModelScope T2V (Free)</option>
+            <option value="cerspense/zeroscope_v2_576w">ZeroScope v2</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Num Frames</label>
+          <select id="vidFrames">
+            <option value="16">16 frames (~0.5s)</option>
+            <option value="24" selected>24 frames (~1s)</option>
+            <option value="32">32 frames (~1.3s)</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-generate" id="btnVid" onclick="generateVideo()">
+        ✦ Generate Video
+      </button>
+    </div>
+    <div class="output-area" id="vidOutput">
+      <div class="output-placeholder">
+        <div class="icon">🎬</div>
+        <p>Your generated video will appear here</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Info Cards -->
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="label">Image Model</div>
+      <div class="value">FLUX Schnell</div>
+      <div class="sub">via fal-ai · free HF token</div>
+    </div>
+    <div class="info-card">
+      <div class="label">Video Model</div>
+      <div class="value">ModelScope T2V</div>
+      <div class="sub">by DAMO Vision Lab</div>
+    </div>
+    <div class="info-card">
+      <div class="label">Powered by</div>
+      <div class="value">Hugging Face</div>
+      <div class="sub">Free Inference API</div>
+    </div>
+  </div>
+</main>
+
+<!-- API Key Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2>Add your API Key</h2>
+    <p>
+      Get a free key at <a href="https://huggingface.co/settings/tokens" target="_blank">huggingface.co/settings/tokens</a>.
+      Create a token with <strong>Read</strong> access. Your key is stored only in your browser.
+    </p>
+    <div class="field">
+      <label>Hugging Face Token</label>
+      <input type="password" id="apiKeyInput" placeholder="hf_xxxxxxxxxxxxxxxx" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="saveKey()">Save Key</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── State ──
+  let currentTab = 'image';
+
+  // ── Shared proxy caller ──
+  async function callProxy(model, inputs, parameters) {
+    const res = await fetch('/.netlify/functions/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model, inputs, parameters })
+    });
+    return res;
+  }
+
+  // ── Error renderer ──
+  function renderError(output, status, err, retryFn, model) {
+    const rawDump = JSON.stringify(err).substring(0, 400);
+    let msg = `⚠ Error ${status}`, fix = '', canRetry = true;
+
+    if (status === 401 || status === 403) {
+      msg = '🔑 API key error';
+      fix = 'HF_TOKEN on Netlify is missing or invalid. Check <strong>Site Settings → Environment Variables</strong>.';
+      canRetry = false;
+    } else if (status === 429) {
+      msg = '🚦 Rate limit reached';
+      fix = 'Free tier limit hit. Wait a few minutes and retry.';
+    } else if (status === 503 || (err.error && typeof err.error === 'string' && err.error.includes('loading'))) {
+      msg = '⏳ Model is warming up';
+      fix = 'Model was asleep — takes 20–60s to load. Click Retry.';
+    } else if (err.error && typeof err.error === 'string' && err.error.includes('agree')) {
+      msg = '📋 Model access required';
+      fix = `Accept terms at <a href="https://huggingface.co/${model}" target="_blank" style="color:var(--accent)">huggingface.co/${model}</a> then retry.`;
+    }
+
+    fix += `<br><br><small style="opacity:0.6">Debug — Status: ${status} · URL: ${err.url_called || 'n/a'} · Raw: ${rawDump}</small>`;
+
+    output.innerHTML = `
+      <div class="error-box">
+        <div class="error-title">${msg}</div>
+        <div class="error-detail">${fix}</div>
+        ${canRetry ? `<button class="btn-retry" onclick="${retryFn}()">↻ Retry</button>` : ''}
+      </div>`;
+  }
+
+  // ── Tabs ──
+  function switchTab(tab) {
+    currentTab = tab;
+    document.getElementById('panelImage').style.display = tab === 'image' ? 'block' : 'none';
+    document.getElementById('panelVideo').style.display = tab === 'video' ? 'block' : 'none';
+    document.getElementById('tabImage').classList.toggle('active', tab === 'image');
+    document.getElementById('tabVideo').classList.toggle('active', tab === 'video');
+  }
+
+  // ── Generate Image ──
+  async function generateImage() {
+    const prompt = document.getElementById('imgPrompt').value.trim();
+    if (!prompt) { alert('Please enter a prompt'); return; }
+
+    const style = document.getElementById('imgStyle').value;
+    const model = document.getElementById('imgModel').value;
+    const fullPrompt = prompt + style;
+
+    const btn = document.getElementById('btnImg');
+    const output = document.getElementById('imgOutput');
+
+    btn.disabled = true;
+    btn.textContent = 'Generating…';
+    output.innerHTML = `
+      <div class="loader">
+        <div class="spinner"></div>
+        <div>Generating your image…</div>
+        <div class="loader-steps">This may take 15–45 seconds on the free tier</div>
+      </div>`;
+
+    try {
+      const res = await callProxy(model, fullPrompt);
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        renderError(output, res.status, err, 'generateImage', model);
+        return;
+      }
+
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      output.innerHTML = `
+        <div class="result-wrapper">
+          <img class="result-img" src="${url}" alt="Generated image" />
+          <div class="result-actions">
+            <a class="btn-secondary" href="${url}" download="aether-image.png">⬇ Download</a>
+            <button class="btn-secondary" onclick="generateImage()">↻ Regenerate</button>
+          </div>
+        </div>`;
+    } catch (e) {
+      output.innerHTML = `
+        <div class="error-box">
+          <div class="error-title">🌐 Connection failed</div>
+          <div class="error-detail">Could not reach the server. Check your internet connection and try again.</div>
+          <button class="btn-retry" onclick="generateImage()">↻ Retry</button>
+        </div>`;
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '✦ Generate Image';
+    }
+  }
+
+  // ── Generate Video ──
+  async function generateVideo() {
+    const prompt = document.getElementById('vidPrompt').value.trim();
+    if (!prompt) { alert('Please enter a prompt'); return; }
+
+    const model = document.getElementById('vidModel').value;
+    const num_frames = parseInt(document.getElementById('vidFrames').value);
+
+    const btn = document.getElementById('btnVid');
+    const output = document.getElementById('vidOutput');
+
+    btn.disabled = true;
+    btn.textContent = 'Generating…';
+    output.innerHTML = `
+      <div class="loader">
+        <div class="spinner"></div>
+        <div>Generating your video…</div>
+        <div class="loader-steps">Video generation takes 2–5 minutes · Please wait</div>
+      </div>`;
+
+    try {
+      const res = await callProxy(model, prompt, { num_frames, num_inference_steps: 25 });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        renderError(output, res.status, err, 'generateVideo', model);
+        return;
+      }
+
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      output.innerHTML = `
+        <div class="result-wrapper">
+          <video class="result-video" src="${url}" controls autoplay loop muted></video>
+          <div class="result-actions">
+            <a class="btn-secondary" href="${url}" download="aether-video.mp4">⬇ Download</a>
+            <button class="btn-secondary" onclick="generateVideo()">↻ Regenerate</button>
+          </div>
+        </div>`;
+    } catch (e) {
+      output.innerHTML = `
+        <div class="error-box">
+          <div class="error-title">🌐 Connection failed</div>
+          <div class="error-detail">Could not reach the server. Check your internet connection and try again.</div>
+          <button class="btn-retry" onclick="generateVideo()">↻ Retry</button>
+        </div>`;
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '✦ Generate Video';
+    }
+  }
+
+  // ── Keyboard shortcut ──
+  document.addEventListener('keydown', function(e) {
+    if (e.ctrlKey && e.key === 'Enter') {
+      if (currentTab === 'image') generateImage();
+      else generateVideo();
+    }
+  });
+</script>
+</body>
+</html>

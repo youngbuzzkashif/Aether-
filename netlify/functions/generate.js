@@ -1,27 +1,22 @@
 exports.handler = async function (event) {
-  if (event.httpMethod !== 'POST') {
-    return { statusCode: 405, body: 'Method Not Allowed' };
+  if (event.httpMethod === 'OPTIONS') {
+    return { statusCode: 200, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }, body: '' };
   }
+  if (event.httpMethod !== 'POST') return { statusCode: 405, body: 'Method Not Allowed' };
 
   const HF_TOKEN = process.env.HF_TOKEN;
-  if (!HF_TOKEN) {
-    return { statusCode: 500, body: JSON.stringify({ error: 'HF_TOKEN not set in Netlify environment variables.' }) };
-  }
+  if (!HF_TOKEN) return { statusCode: 500, headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ error: 'HF_TOKEN not configured' }) };
 
   let body;
   try { body = JSON.parse(event.body); }
-  catch { return { statusCode: 400, body: JSON.stringify({ error: 'Invalid JSON body' }) }; }
+  catch (e) { return { statusCode: 400, headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ error: 'Invalid JSON' }) }; }
 
   const { model, inputs } = body;
-  if (!model || !inputs) {
-    return { statusCode: 400, body: JSON.stringify({ error: 'Missing model or inputs' }) };
-  }
+  if (!model || !inputs) return { statusCode: 400, headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ error: 'Missing model or inputs' }) };
 
-  // Correct URL per HF docs: https://router.huggingface.co/fal-ai/fal-ai/<model>
-  // model = full HF model ID e.g. "black-forest-labs/FLUX.1-schnell"
-  const url = `https://router.huggingface.co/fal-ai/fal-ai/${model}`;
-
-  console.log(`Fetching: ${url}`);
+  // Use hf-inference provider (FREE) instead of fal-ai (paid)
+  const url = `https://router.huggingface.co/hf-inference/models/${model}`;
+  console.log('Calling:', url);
 
   let hfRes;
   try {
@@ -29,45 +24,32 @@ exports.handler = async function (event) {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${HF_TOKEN}`,
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'x-wait-for-model': 'true'
       },
-      body: JSON.stringify({ prompt: inputs })
+      body: JSON.stringify({ inputs })
     });
   } catch (err) {
-    return { statusCode: 502, body: JSON.stringify({ error: `Network error: ${err.message}` }) };
+    return { statusCode: 502, headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ error: 'Fetch failed: ' + err.message, url_called: url }) };
   }
 
   const status = hfRes.status;
-  const rawText = await hfRes.text();
-  console.log(`Status: ${status}, Body: ${rawText.substring(0, 300)}`);
+  const contentType = hfRes.headers.get('content-type') || '';
+  console.log('Status:', status, 'Content-Type:', contentType);
 
   if (!hfRes.ok) {
-    return {
-      statusCode: status,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: rawText, status, url_called: url })
-    };
+    const errText = await hfRes.text();
+    console.log('Error body:', errText.substring(0, 500));
+    return { statusCode: status, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ error: errText, status, url_called: url }) };
   }
 
-  let result;
-  try { result = JSON.parse(rawText); }
-  catch { return { statusCode: 500, body: JSON.stringify({ error: 'Non-JSON response', raw: rawText.substring(0, 300) }) }; }
-
-  // fal-ai returns { images: [{ url, content_type }] }
-  const imageUrl = result?.images?.[0]?.url || result?.image?.url || result?.url || null;
-
-  if (!imageUrl) {
-    return { statusCode: 500, body: JSON.stringify({ error: 'No image URL in response', raw: JSON.stringify(result).substring(0, 300) }) };
-  }
-
-  const imgRes = await fetch(imageUrl);
-  const contentType = imgRes.headers.get('content-type') || 'image/jpeg';
-  const buffer = await imgRes.arrayBuffer();
+  // hf-inference returns image binary directly
+  const buffer = await hfRes.arrayBuffer();
   const base64 = Buffer.from(buffer).toString('base64');
 
   return {
     statusCode: 200,
-    headers: { 'Content-Type': contentType },
+    headers: { 'Content-Type': contentType || 'image/jpeg', 'Access-Control-Allow-Origin': '*' },
     body: base64,
     isBase64Encoded: true
   };
